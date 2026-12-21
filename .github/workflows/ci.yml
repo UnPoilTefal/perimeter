@@ -664,11 +664,17 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - name: Rendre le cask et verifier ses gardes d'OS
-        run: |
-          go run github.com/goreleaser/goreleaser/v2@latest release \
-            --snapshot --clean --skip=publish,docker >/dev/null
-          python3 scripts/cask-guard.py dist/homebrew/Casks/perimeter.rb
+      # Binaire precompile, epingle comme dans release.yml : `go run @latest`
+      # compilait goreleaser avec le go de go.mod et cassait des qu'une
+      # version exigeait un go plus recent (#96). Renovate suit `version:`.
+      - name: Rendre le cask
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: v2.20.6
+          args: release --snapshot --clean --skip=publish,docker
+      - name: Verifier ses gardes d'OS
+        run: python3 scripts/cask-guard.py dist/homebrew/Casks/perimeter.rb
 
   secrets:
     runs-on: ubuntu-latest
