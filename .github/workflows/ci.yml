@@ -671,7 +671,7 @@ jobs:
         uses: goreleaser/goreleaser-action@v6
         with:
           distribution: goreleaser
-          version: v2.20.6
+          version: v2.20.7
           args: release --snapshot --clean --skip=publish,docker
       - name: Verifier ses gardes d'OS
         run: python3 scripts/cask-guard.py dist/homebrew/Casks/perimeter.rb
