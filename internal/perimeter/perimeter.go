@@ -489,6 +489,15 @@ func (r *Registry) ProbeOf(source string) (Command, error) {
 	return c, nil
 }
 
+// SourcesDuRole rend l'ensemble des sources qui pourvoient un role.
+func (r *Registry) SourcesDuRole(role string) map[string]bool {
+	out := map[string]bool{}
+	for _, b := range r.RoleMap[role] {
+		out[b.Source] = true
+	}
+	return out
+}
+
 // SourceNames rend les identifiants de source, tries.
 func (r *Registry) SourceNames() []string {
 	names := make([]string, 0, len(r.Sources))

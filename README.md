@@ -241,6 +241,9 @@ remarque de maturité que `perctl perimeter` applique déjà à une source
 qu'une relecture humaine la voie avant de décommenter.
 
 L'ancrage au registre est le bon : **ne pas deviner ce qu'est un dépôt, demander au registre.**
+Une source qui pourvoit `intention.tickets`, hors
+`github`/`gitlab`, ne s'ancre que sur une clé `<endpoint>-<numéro>` : son code de projet cité
+seul est souvent le nom du produit, et ne désigne aucun ticket.
 Un motif générique (`mot/mot`) produit 80 % de faux positifs, et un endpoint dégénéré (`.`)
 donne une ancre qui matche tout — les deux mesurés, les deux écartés par le code.
 
