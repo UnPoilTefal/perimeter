@@ -6,7 +6,7 @@
 // l'emplacement utilisateur.
 //
 // Ni flag ni os.Exit ici : l'appelant (l'accroche CLI) decide seul du code de
-// sortie et de l'affichage. Resolve rend ses notes ("PERIMETER ignoree") en
+// sortie et de l'affichage. Resolve rend ses notes ("registre ecarte") en
 // warnings plutot que de les imprimer, pour rester appelable depuis un test
 // sans detourner de flux global.
 package resolution
@@ -54,14 +54,23 @@ func Resolve(path, regPath string) (*corpus.Corpus, *perimeter.Registry, []strin
 	if path != "" {
 		var warnings []string
 		if regPath == "" {
-			// Un registre seulement ambiant — PERIMETER, ou trouve en
-			// remontant — ne s'applique pas a un corpus designe a la main :
+			// Un registre seulement ambiant — PERIMETER, trouve en remontant,
+			// ou a l'emplacement utilisateur — ne s'applique pas a un corpus
+			// designe a la main :
 			// il ferait piloter n'importe quel repertoire analyse au passage
 			// par la politique d'un autre perimetre.
-			if env := os.Getenv(perimeter.EnvVar); env != "" {
+			found, provenance, ok := perimeter.Resoudre(".", perimeter.DossierUtilisateur())
+			switch {
+			case ok:
+				warnings = append(warnings, fmt.Sprintf(
+					"note : registre trouve (%s : %s), mais un chemin est donne — la politique du registre n'est pas appliquee\n      la demander explicitement : --perimeter %s",
+					provenance, found, found))
+			case provenance == perimeter.EnvVar:
+				// Un PERIMETER casse reste une intention exprimee : la dire
+				// ecartee plutot que la taire.
 				warnings = append(warnings, fmt.Sprintf(
 					"note : %s est definie, mais un chemin est donne — la politique du registre n'est pas appliquee\n      la demander explicitement : --perimeter %s",
-					perimeter.EnvVar, env))
+					perimeter.EnvVar, os.Getenv(perimeter.EnvVar)))
 			}
 			c, err := corpus.Load(path)
 			return c, nil, warnings, err
