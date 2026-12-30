@@ -195,18 +195,20 @@ func proposeFor(n *corpus.Note, reg *perimeter.Registry) (Proposal, bool) {
 // fromRegistry cherche, pour chaque source declaree, une ancre qui lui soit
 // propre. Ne pas deviner ce qu'est un depot : demander au registre.
 func fromRegistry(n *corpus.Note, body string, reg *perimeter.Registry) (Proposal, bool) {
+	ticketing := reg.SourcesDuRole("intention.tickets")
 	for _, name := range reg.SourceNames() {
 		s := reg.Sources[name]
 		if s.Endpoint == "" {
 			continue
 		}
-		// L'ancre jira exige deja un « -<numero> » final : c'est cette
+		// L'ancre de cle exige deja un « -<numero> » final : c'est cette
 		// specificite-la qui protege du faux positif, pas la longueur de
 		// l'endpoint — le plancher d'ancrable ne s'applique donc pas ici.
-		if s.Adapter != "jira" && !ancrable(s.Endpoint) {
+		cle := ancreParCle(s.Adapter, ticketing[name])
+		if !cle && !ancrable(s.Endpoint) {
 			continue
 		}
-		for _, a := range anchorsFor(s.Adapter, s.Endpoint) {
+		for _, a := range anchorsFor(s.Adapter, s.Endpoint, cle) {
 			m := a.re.FindStringSubmatch(body)
 			if m == nil {
 				continue
@@ -246,9 +248,30 @@ type anchor struct {
 	kind Kind
 }
 
-// anchorsFor rend les ancres propres a un adaptateur. Jamais le mot nu : sur
-// un corpus homelab, « homelab » apparait partout et matcherait tout.
-func anchorsFor(adapter, endpoint string) []anchor {
+// ancreParCle dit si une source ne s'ancre que sur une cle de ticket. Le role
+// dit ce qu'est la source, l'adaptateur seulement comment la lire : l'endpoint
+// d'une source de ticketing est un code de projet, souvent le nom du produit.
+// github et gitlab gardent leurs propres ancres.
+func ancreParCle(adapter string, ticketing bool) bool {
+	switch adapter {
+	case "jira":
+		return true
+	case "github", "gitlab":
+		return false
+	}
+	return ticketing
+}
+
+// anchorsFor rend les ancres propres a une source. Jamais le mot nu : sur
+// un corpus reel, le nom du projet apparait partout et matcherait tout.
+func anchorsFor(adapter, endpoint string, cle bool) []anchor {
+	if cle {
+		// La cle de ticket porte le prefixe de projet declare par l'endpoint,
+		// jamais un motif generique qui ancrerait n'importe quel projet.
+		return []anchor{
+			{regexp.MustCompile(`\b(` + regexp.QuoteMeta(endpoint) + `-\d+)\b`), KindIssue},
+		}
+	}
 	switch adapter {
 	case "github", "gitlab":
 		repo := endpoint
@@ -258,12 +281,6 @@ func anchorsFor(adapter, endpoint string) []anchor {
 		return []anchor{
 			{regexp.MustCompile(`\b` + regexp.QuoteMeta(repo) + `#(\d+)\b`), KindIssue},
 			{regexp.MustCompile(regexp.QuoteMeta(endpoint)), KindRepo},
-		}
-	case "jira":
-		// La cle de ticket porte le prefixe de projet declare par l'endpoint,
-		// jamais un motif jira generique qui ancrerait n'importe quel projet.
-		return []anchor{
-			{regexp.MustCompile(`\b(` + regexp.QuoteMeta(endpoint) + `-\d+)\b`), KindIssue},
 		}
 	case "files", "git":
 		return []anchor{{regexp.MustCompile(regexp.QuoteMeta(endpoint)), KindPath}}
