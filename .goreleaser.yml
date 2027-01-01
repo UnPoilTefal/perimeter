@@ -72,13 +72,18 @@ homebrew_casks:
         #
         # Garder sur l'OS, jamais sur le code de sortie de xattr : sous Linux
         # le binaire n'existe pas, donc l'appel echoue avant qu'il y ait un
-        # code a tester, postflight avorte et Homebrew purge l'installation.
+        # code a tester, l'etape avorte et Homebrew purge l'installation.
         # L'ancienne condition protegeait d'un xattr present mais defaillant —
         # cas qui n'arrive jamais — et pas d'un xattr absent, qui est le cas
         # reel.
-        install: |
-          if OS.mac?
-            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/perctl"]
+        #
+        # « install_steps » (GoReleaser >= 2.19) produit postflight_steps ;
+        # « install » produisait le postflight deprecie par Homebrew. Ce n'est
+        # pas du Ruby libre : seules les etapes declaratives de Homebrew y
+        # sont admises.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/perctl"]
           end
 
 # ─── Image de conteneur ──────────────────────────────────────────────────────
