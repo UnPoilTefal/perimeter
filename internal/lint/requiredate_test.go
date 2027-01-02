@@ -2,6 +2,7 @@ package lint
 
 import (
 	"testing"
+	"time"
 
 	"github.com/UnPoilTefal/perimeter/internal/corpus"
 	"github.com/UnPoilTefal/perimeter/internal/report"
@@ -23,7 +24,9 @@ func constatsDate(t *testing.T, fichiers map[string]string, regle func(*corpus.C
 	if regle != nil {
 		regle(c.Config)
 	}
-	res, err := Run(c, Options{})
+	// Horloge fixee : sans elle, la date de revue ci-dessous (2027-01-01)
+	// passerait pour echue le jour ou le test tourne.
+	res, err := Run(c, Options{Now: time.Date(2026, 9, 15, 0, 0, 0, 0, time.UTC)})
 	if err != nil {
 		t.Fatal(err)
 	}
